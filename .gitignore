@@ -1,0 +1,4 @@
+*.class
+*.lst
+.DS_Store
+moneyprintingsystem/target/*

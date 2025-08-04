@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Invaders Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            color: #00ff00;
+        }
+        
+        .game-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        
+        .game-board {
+            border: 3px solid #00ff00;
+            background: #000;
+            position: relative;
+        }
+        
+        .info-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 200px;
+        }
+        
+        .info-panel h3 {
+            margin-top: 0;
+            color: #00ff00;
+        }
+        
+        .score {
+            font-size: 1.5em;
+            margin: 10px 0;
+            color: #00ff00;
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+        
+        .controls h4 {
+            margin-bottom: 10px;
+            color: #00ff00;
+        }
+        
+        .controls p {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        
+        .back-button {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-button:hover {
+            background: linear-gradient(45deg, #2980b9, #3498db);
+            transform: translateY(-2px);
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            border: 2px solid #00ff00;
+        }
+        
+        .restart-btn {
+            padding: 10px 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .lives {
+            color: #ff0000;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-button">← Back to Games</a>
+    
+    <div class="header">
+        <h1>👾 Space Invaders</h1>
+        <p>Defend Earth from the alien invasion!</p>
+    </div>
+    
+    <div class="game-container">
+        <div style="position: relative;">
+            <canvas id="gameCanvas" class="game-board" width="800" height="600"></canvas>
+            <div id="gameOver" class="game-over">
+                <h3>Game Over!</h3>
+                <p>Final Score: <span id="finalScore">0</span></p>
+                <button class="restart-btn" onclick="restartGame()">Play Again</button>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <h3>Score</h3>
+            <div class="score" id="score">0</div>
+            
+            <h3>Lives</h3>
+            <div class="score lives" id="lives">3</div>
+            
+            <h3>Level</h3>
+            <div class="score" id="level">1</div>
+            
+            <div class="controls">
+                <h4>Controls:</h4>
+                <p>← → Move Ship</p>
+                <p>Space: Shoot</p>
+                <p>P: Pause</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let gameRunning = true;
+        let gamePaused = false;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let invaderSpeed = 1;
+        
+        // Player ship
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 60,
+            width: 50,
+            height: 30,
+            speed: 5
+        };
+        
+        // Arrays for game objects
+        let bullets = [];
+        let invaders = [];
+        let invaderBullets = [];
+        
+        // Input handling
+        const keys = {};
+        
+        // Initialize invaders
+        function createInvaders() {
+            invaders = [];
+            const rows = 5;
+            const cols = 10;
+            const invaderWidth = 40;
+            const invaderHeight = 30;
+            const spacing = 60;
+            const startX = 50;
+            const startY = 50;
+            
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    invaders.push({
+                        x: startX + col * spacing,
+                        y: startY + row * spacing,
+                        width: invaderWidth,
+                        height: invaderHeight,
+                        alive: true,
+                        type: row < 2 ? 'small' : row < 4 ? 'medium' : 'large'
+                    });
+                }
+            }
+        }
+        
+        // Draw functions
+        function drawPlayer() {
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Draw ship details
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(player.x + 20, player.y - 5, 10, 5);
+            ctx.fillRect(player.x + 10, player.y + 10, 30, 5);
+        }
+        
+        function drawInvaders() {
+            invaders.forEach(invader => {
+                if (invader.alive) {
+                    // Different colors for different types
+                    switch(invader.type) {
+                        case 'small':
+                            ctx.fillStyle = '#ff0000';
+                            break;
+                        case 'medium':
+                            ctx.fillStyle = '#ffff00';
+                            break;
+                        case 'large':
+                            ctx.fillStyle = '#ff00ff';
+                            break;
+                    }
+                    
+                    ctx.fillRect(invader.x, invader.y, invader.width, invader.height);
+                    
+                    // Draw invader details
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(invader.x + 5, invader.y + 5, 5, 5);
+                    ctx.fillRect(invader.x + 30, invader.y + 5, 5, 5);
+                    ctx.fillRect(invader.x + 15, invader.y + 20, 10, 5);
+                }
+            });
+        }
+        
+        function drawBullets() {
+            ctx.fillStyle = '#00ff00';
+            bullets.forEach(bullet => {
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+            });
+            
+            ctx.fillStyle = '#ff0000';
+            invaderBullets.forEach(bullet => {
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+            });
+        }
+        
+        function drawUI() {
+            ctx.fillStyle = '#00ff00';
+            ctx.font = '20px Arial';
+            ctx.fillText(`Score: ${score}`, 10, 30);
+            ctx.fillText(`Lives: ${lives}`, 10, 60);
+            ctx.fillText(`Level: ${level}`, 10, 90);
+            
+            if (gamePaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00ff00';
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+                ctx.textAlign = 'left';
+            }
+        }
+        
+        // Update functions
+        function updatePlayer() {
+            if (keys['ArrowLeft'] && player.x > 0) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+            }
+        }
+        
+        function updateBullets() {
+            // Update player bullets
+            bullets = bullets.filter(bullet => {
+                bullet.y -= bullet.speed;
+                return bullet.y > 0;
+            });
+            
+            // Update invader bullets
+            invaderBullets = invaderBullets.filter(bullet => {
+                bullet.y += bullet.speed;
+                return bullet.y < canvas.height;
+            });
+        }
+        
+        function updateInvaders() {
+            let moveDown = false;
+            let direction = 1;
+            
+            // Check if any invader hits the edge
+            invaders.forEach(invader => {
+                if (invader.alive) {
+                    if (invader.x <= 0 || invader.x >= canvas.width - invader.width) {
+                        moveDown = true;
+                    }
+                }
+            });
+            
+            // Move invaders
+            invaders.forEach(invader => {
+                if (invader.alive) {
+                    if (moveDown) {
+                        invader.y += 20;
+                        invaderSpeed *= -1; // Reverse direction
+                    } else {
+                        invader.x += invaderSpeed;
+                    }
+                }
+            });
+            
+            // Random invader shooting
+            if (Math.random() < 0.002) {
+                const aliveInvaders = invaders.filter(inv => inv.alive);
+                if (aliveInvaders.length > 0) {
+                    const shooter = aliveInvaders[Math.floor(Math.random() * aliveInvaders.length)];
+                    invaderBullets.push({
+                        x: shooter.x + shooter.width / 2,
+                        y: shooter.y + shooter.height,
+                        width: 3,
+                        height: 10,
+                        speed: 3
+                    });
+                }
+            }
+        }
+        
+        function checkCollisions() {
+            // Player bullets vs invaders
+            bullets.forEach((bullet, bulletIndex) => {
+                invaders.forEach((invader, invaderIndex) => {
+                    if (invader.alive && 
+                        bullet.x < invader.x + invader.width &&
+                        bullet.x + bullet.width > invader.x &&
+                        bullet.y < invader.y + invader.height &&
+                        bullet.y + bullet.height > invader.y) {
+                        
+                        // Hit!
+                        invader.alive = false;
+                        bullets.splice(bulletIndex, 1);
+                        
+                        // Score based on invader type
+                        switch(invader.type) {
+                            case 'small': score += 30; break;
+                            case 'medium': score += 20; break;
+                            case 'large': score += 10; break;
+                        }
+                        
+                        updateDisplay();
+                    }
+                });
+            });
+            
+            // Invader bullets vs player
+            invaderBullets.forEach((bullet, bulletIndex) => {
+                if (bullet.x < player.x + player.width &&
+                    bullet.x + bullet.width > player.x &&
+                    bullet.y < player.y + player.height &&
+                    bullet.y + bullet.height > player.y) {
+                    
+                    // Player hit!
+                    invaderBullets.splice(bulletIndex, 1);
+                    lives--;
+                    updateDisplay();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+            
+            // Check if invaders reached bottom
+            invaders.forEach(invader => {
+                if (invader.alive && invader.y + invader.height >= player.y) {
+                    gameOver();
+                }
+            });
+            
+            // Check if all invaders are dead
+            if (invaders.every(invader => !invader.alive)) {
+                nextLevel();
+            }
+        }
+        
+        function nextLevel() {
+            level++;
+            invaderSpeed = Math.abs(invaderSpeed) + 0.5;
+            createInvaders();
+            bullets = [];
+            invaderBullets = [];
+            updateDisplay();
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        function restartGame() {
+            gameRunning = true;
+            gamePaused = false;
+            score = 0;
+            lives = 3;
+            level = 1;
+            invaderSpeed = 1;
+            bullets = [];
+            invaderBullets = [];
+            player.x = canvas.width / 2 - 25;
+            createInvaders();
+            document.getElementById('gameOver').style.display = 'none';
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('level').textContent = level;
+        }
+        
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            
+            if (e.key === ' ' && gameRunning && !gamePaused) {
+                e.preventDefault();
+                // Shoot bullet
+                bullets.push({
+                    x: player.x + player.width / 2 - 2,
+                    y: player.y,
+                    width: 4,
+                    height: 10,
+                    speed: 7
+                });
+            }
+            
+            if (e.key === 'p' || e.key === 'P') {
+                gamePaused = !gamePaused;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        // Game loop
+        function gameLoop() {
+            if (gameRunning && !gamePaused) {
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Update game objects
+                updatePlayer();
+                updateBullets();
+                updateInvaders();
+                checkCollisions();
+                
+                // Draw everything
+                drawPlayer();
+                drawInvaders();
+                drawBullets();
+            }
+            
+            drawUI();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize game
+        createInvaders();
+        updateDisplay();
+        gameLoop();
+    </script>
+</body>
+</html>

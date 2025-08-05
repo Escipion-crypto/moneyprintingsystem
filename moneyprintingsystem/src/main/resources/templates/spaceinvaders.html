@@ -257,6 +257,11 @@
                         <div class="ship-name">X-wing Fighter</div>
                         <div class="ship-description">Rebel starfighter<br>Precise targeting</div>
                     </div>
+                    <div class="ship-option" data-ship="birdofprey" onclick="selectShip('birdofprey')">
+                        <div class="ship-preview" id="preview-birdofprey"></div>
+                        <div class="ship-name">Bird-of-Prey</div>
+                        <div class="ship-description">Klingon warship<br>Cloaking device</div>
+                    </div>
                 </div>
                 <button id="startGameBtn" class="start-game-btn" onclick="startGameWithShip()" disabled>Start Game</button>
             </div>
@@ -1198,7 +1203,7 @@
         
         function drawShipPreviews() {
             // Draw previews in the selection boxes
-            const previewCanvases = ['preview-classic', 'preview-enterprise', 'preview-xwing'];
+            const previewCanvases = ['preview-classic', 'preview-enterprise', 'preview-xwing', 'preview-birdofprey'];
             
             previewCanvases.forEach(id => {
                 const previewDiv = document.getElementById(id);
@@ -1233,6 +1238,9 @@
                     break;
                 case 'xwing':
                     drawXWingShip(context, ship, centerX, centerY);
+                    break;
+                case 'birdofprey':
+                    drawBirdOfPreyShip(context, ship, centerX, centerY);
                     break;
             }
         }
@@ -1343,6 +1351,89 @@
             context.fill();
         }
         
+        function drawBirdOfPreyShip(context, ship, centerX, centerY) {
+            // Klingon Bird-of-Prey design - distinctive angular shape
+            const shipGradient = context.createLinearGradient(ship.x, ship.y, ship.x, ship.y + ship.height);
+            shipGradient.addColorStop(0, '#2d5016');
+            shipGradient.addColorStop(0.5, '#1a3009');
+            shipGradient.addColorStop(1, '#0d1804');
+            
+            // Main hull - angular bird-like shape
+            context.fillStyle = shipGradient;
+            context.beginPath();
+            context.moveTo(centerX, ship.y + 2); // Nose
+            context.lineTo(centerX - 8, ship.y + 8); // Left wing tip
+            context.lineTo(centerX - 20, ship.y + 12); // Left wing extended
+            context.lineTo(centerX - 15, ship.y + 22); // Left wing back
+            context.lineTo(centerX - 5, ship.y + 25); // Left hull back
+            context.lineTo(centerX, ship.y + 27); // Center back
+            context.lineTo(centerX + 5, ship.y + 25); // Right hull back
+            context.lineTo(centerX + 15, ship.y + 22); // Right wing back
+            context.lineTo(centerX + 20, ship.y + 12); // Right wing extended
+            context.lineTo(centerX + 8, ship.y + 8); // Right wing tip
+            context.closePath();
+            context.fill();
+            
+            // Wing details - darker green
+            context.fillStyle = '#1a3009';
+            context.beginPath();
+            context.moveTo(centerX - 6, ship.y + 10);
+            context.lineTo(centerX - 18, ship.y + 14);
+            context.lineTo(centerX - 13, ship.y + 20);
+            context.lineTo(centerX - 4, ship.y + 18);
+            context.closePath();
+            context.fill();
+            
+            context.beginPath();
+            context.moveTo(centerX + 6, ship.y + 10);
+            context.lineTo(centerX + 18, ship.y + 14);
+            context.lineTo(centerX + 13, ship.y + 20);
+            context.lineTo(centerX + 4, ship.y + 18);
+            context.closePath();
+            context.fill();
+            
+            // Central command section
+            context.fillStyle = '#3d6026';
+            context.fillRect(centerX - 4, ship.y + 8, 8, 12);
+            
+            // Bridge/cockpit
+            context.fillStyle = '#ff4444';
+            context.beginPath();
+            context.arc(centerX, ship.y + 12, 3, 0, Math.PI * 2);
+            context.fill();
+            
+            // Engine exhausts - red glow
+            context.fillStyle = '#ff6600';
+            context.beginPath();
+            context.arc(centerX - 12, ship.y + 24, 2, 0, Math.PI * 2);
+            context.arc(centerX + 12, ship.y + 24, 2, 0, Math.PI * 2);
+            context.fill();
+            
+            // Weapon arrays - disruptor cannons
+            context.fillStyle = '#666666';
+            context.fillRect(centerX - 16, ship.y + 16, 4, 2);
+            context.fillRect(centerX + 12, ship.y + 16, 4, 2);
+            
+            // Klingon insignia/markings
+            context.strokeStyle = '#ff4444';
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(centerX - 2, ship.y + 14);
+            context.lineTo(centerX, ship.y + 10);
+            context.lineTo(centerX + 2, ship.y + 14);
+            context.stroke();
+            
+            // Cloaking device shimmer effect (subtle)
+            context.save();
+            context.globalAlpha = 0.3;
+            context.strokeStyle = '#00ffff';
+            context.lineWidth = 1;
+            context.beginPath();
+            context.arc(centerX, centerY, 22, 0, Math.PI * 2);
+            context.stroke();
+            context.restore();
+        }
+        
         // Update the main drawPlayer function to use selected ship
         function drawPlayer() {
             const centerX = player.x + player.width / 2;
@@ -1353,7 +1444,12 @@
                 ctx.save();
                 ctx.globalAlpha = 0.7;
                 const gradient = ctx.createLinearGradient(centerX, player.y + player.height, centerX, player.y + player.height + 15);
-                gradient.addColorStop(0, shipType === 'enterprise' ? '#4080ff' : shipType === 'xwing' ? '#4080ff' : '#00aaff');
+                let trailColor = '#00aaff'; // Default blue
+                if (shipType === 'enterprise') trailColor = '#4080ff';
+                else if (shipType === 'xwing') trailColor = '#4080ff';
+                else if (shipType === 'birdofprey') trailColor = '#ff6600'; // Klingon orange/red
+                
+                gradient.addColorStop(0, trailColor);
                 gradient.addColorStop(1, 'transparent');
                 ctx.fillStyle = gradient;
                 ctx.fillRect(centerX - 8, player.y + player.height, 16, 15);

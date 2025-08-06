@@ -108,6 +108,63 @@
             cursor: pointer;
             margin-top: 10px;
         }
+        
+        .game-mode-selection {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .game-mode-selection h4 {
+            margin-top: 0;
+            color: #ecf0f1;
+        }
+        
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .mode-btn {
+            padding: 10px 15px;
+            border: 2px solid #3498db;
+            background: transparent;
+            color: #3498db;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .mode-btn.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .rush-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            display: none;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
     </style>
 </head>
 <body>
@@ -145,8 +202,21 @@
                 <p>↑ Rotate</p>
                 <p>Space: Hard Drop</p>
             </div>
+            
+            <div class="game-mode-selection">
+                <h4>Game Mode:</h4>
+                <div class="mode-buttons">
+                    <button class="mode-btn active" onclick="setGameMode('classic')">Classic</button>
+                    <button class="mode-btn" onclick="setGameMode('rush')">🚀 Rush Mode</button>
+                </div>
+                <p style="font-size: 0.8em; margin-top: 10px; color: #bdc3c7;">
+                    <span id="modeDescription">Standard Tetris gameplay</span>
+                </p>
+            </div>
         </div>
     </div>
+    
+    <div id="rushIndicator" class="rush-indicator">RUSH MODE</div>
 
     <script>
         const canvas = document.getElementById('tetris');
@@ -162,6 +232,8 @@
         let dropTime = 0;
         let lastTime = 0;
         let gameRunning = true;
+        let gameMode = 'classic';
+        let rushModeMultiplier = 15; // Makes pieces fall 15x faster
         
         const pieces = [
             [[[1,1,1,1]]], // I
@@ -173,7 +245,16 @@
             [[[0,0,1],[1,1,1]]]  // L
         ];
         
-        const colors = ['#000', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500'];
+        const colors = [
+            '#000000', // Empty
+            '#FF6B6B', // Red (I-piece)
+            '#4ECDC4', // Teal (O-piece)
+            '#45B7D1', // Blue (T-piece)
+            '#96CEB4', // Green (S-piece)
+            '#FFEAA7', // Yellow (Z-piece)
+            '#DDA0DD', // Purple (J-piece)
+            '#FFB347'  // Orange (L-piece)
+        ];
         
         let currentPiece = {
             shape: pieces[Math.floor(Math.random() * pieces.length)][0],
@@ -183,10 +264,39 @@
         };
         
         function drawBlock(x, y, color) {
+            const blockX = x * BLOCK_SIZE;
+            const blockY = y * BLOCK_SIZE;
+            
+            // Main block color
             context.fillStyle = colors[color];
-            context.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-            context.strokeStyle = '#fff';
-            context.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+            context.fillRect(blockX, blockY, BLOCK_SIZE, BLOCK_SIZE);
+            
+            // Create 3D effect with gradients
+            const gradient = context.createLinearGradient(blockX, blockY, blockX + BLOCK_SIZE, blockY + BLOCK_SIZE);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+            context.fillStyle = gradient;
+            context.fillRect(blockX, blockY, BLOCK_SIZE, BLOCK_SIZE);
+            
+            // Highlight on top and left
+            context.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            context.fillRect(blockX, blockY, BLOCK_SIZE, 2); // Top highlight
+            context.fillRect(blockX, blockY, 2, BLOCK_SIZE); // Left highlight
+            
+            // Shadow on bottom and right
+            context.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            context.fillRect(blockX, blockY + BLOCK_SIZE - 2, BLOCK_SIZE, 2); // Bottom shadow
+            context.fillRect(blockX + BLOCK_SIZE - 2, blockY, 2, BLOCK_SIZE); // Right shadow
+            
+            // Inner border for definition
+            context.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+            context.lineWidth = 1;
+            context.strokeRect(blockX + 1, blockY + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+            
+            // Outer border
+            context.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+            context.lineWidth = 1;
+            context.strokeRect(blockX, blockY, BLOCK_SIZE, BLOCK_SIZE);
         }
         
         function drawBoard() {
@@ -334,13 +444,47 @@
             }
         });
         
+        // Game mode functions
+        function setGameMode(mode) {
+            gameMode = mode;
+            
+            // Update UI
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update description and indicator
+            const description = document.getElementById('modeDescription');
+            const rushIndicator = document.getElementById('rushIndicator');
+            
+            if (mode === 'rush') {
+                description.textContent = 'Super fast falling pieces! Can you keep up?';
+                rushIndicator.style.display = 'block';
+            } else {
+                description.textContent = 'Standard Tetris gameplay';
+                rushIndicator.style.display = 'none';
+            }
+            
+            // Restart game with new mode if currently playing
+            if (gameRunning) {
+                restartGame();
+            }
+        }
+        
+        function getDropSpeed() {
+            if (gameMode === 'rush') {
+                return 1000 / (level * rushModeMultiplier);
+            } else {
+                return 1000 / level;
+            }
+        }
+        
         function gameLoop(time = 0) {
             const deltaTime = time - lastTime;
             lastTime = time;
             dropTime += deltaTime;
             
             if (gameRunning) {
-                if (dropTime > 1000 / level) {
+                if (dropTime > getDropSpeed()) {
                     if (isValidMove(currentPiece, 0, 1)) {
                         currentPiece.y++;
                     } else {

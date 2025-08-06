@@ -221,6 +221,125 @@
             transform: none;
             box-shadow: none;
         }
+        
+        .game-mode-selection {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #00ff00;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid #00ff00;
+            min-width: 500px;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .game-mode-selection h2 {
+            margin-bottom: 20px;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        .mode-options {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .mode-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 180px;
+            position: relative;
+        }
+        
+        .mode-option:hover {
+            border-color: #00ff00;
+            background: rgba(0, 255, 0, 0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 255, 0, 0.3);
+        }
+        
+        .mode-option.selected {
+            border-color: #00ff00;
+            background: rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+        
+        .mode-name {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #00ff00;
+            font-size: 1.2em;
+        }
+        
+        .mode-description {
+            font-size: 0.9em;
+            color: #ccc;
+            line-height: 1.3;
+        }
+        
+        .final-destination-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: linear-gradient(45deg, #ff0000, #ff6600);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: none;
+            animation: finalPulse 1s infinite;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+        
+        @keyframes finalPulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .boss-health-bar {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            display: none;
+            z-index: 100;
+        }
+        
+        .boss-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #ff6600, #ffff00);
+            border-radius: 8px;
+            transition: width 0.3s ease;
+            width: 100%;
+        }
+        
+        .boss-health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
     </style>
 </head>
 <body>
@@ -263,7 +382,28 @@
                         <div class="ship-description">Klingon warship<br>Cloaking device</div>
                     </div>
                 </div>
+                <button id="nextToModeBtn" class="start-game-btn" onclick="showModeSelection()" disabled>Next: Choose Mode</button>
+            </div>
+            
+            <div id="modeSelection" class="game-mode-selection">
+                <h2>⚔️ Choose Game Mode ⚔️</h2>
+                <div class="mode-options">
+                    <div class="mode-option" data-mode="classic" onclick="selectMode('classic')">
+                        <div class="mode-name">Classic Invasion</div>
+                        <div class="mode-description">Fight waves of alien invaders<br>Increasing difficulty<br>Multiple levels</div>
+                    </div>
+                    <div class="mode-option" data-mode="final" onclick="selectMode('final')">
+                        <div class="mode-name">🔥 Final Destination</div>
+                        <div class="mode-description">Epic boss battle<br>Massive alien mothership<br>Ultimate challenge</div>
+                    </div>
+                </div>
                 <button id="startGameBtn" class="start-game-btn" onclick="startGameWithShip()" disabled>Start Game</button>
+            </div>
+            
+            <div id="finalDestinationIndicator" class="final-destination-indicator">FINAL DESTINATION</div>
+            <div id="bossHealthBar" class="boss-health-bar">
+                <div id="bossHealthFill" class="boss-health-fill"></div>
+                <div class="boss-health-text">MOTHERSHIP</div>
             </div>
         </div>
         
@@ -543,6 +683,17 @@
         // Ship selection
         let selectedShip = null;
         let shipType = 'classic'; // Default ship type
+        let selectedMode = null;
+        let gameMode = 'classic'; // Default game mode
+        
+        // Final Destination mode variables
+        let bossActive = false;
+        let boss = null;
+        let bossHealth = 100;
+        let maxBossHealth = 100;
+        let bossPhase = 1;
+        let bossLastShot = 0;
+        let bossMovementPattern = 0;
         
         // Player ship
         const player = {
@@ -584,6 +735,291 @@
                     });
                 }
             }
+        }
+        
+        // Boss functions
+        function spawnBoss() {
+            bossActive = true;
+            bossHealth = 200;
+            maxBossHealth = 200;
+            bossPhase = 1;
+            bossLastShot = 0;
+            bossMovementPattern = 0;
+            
+            boss = {
+                x: canvas.width / 2 - 100,
+                y: 50,
+                width: 200,
+                height: 120,
+                vx: 2,
+                vy: 0,
+                lastDirectionChange: Date.now(),
+                shootCooldown: 0
+            };
+            
+            // Show boss health bar
+            document.getElementById('bossHealthBar').style.display = 'block';
+            updateBossHealthBar();
+            
+            // Clear any remaining invaders and bullets
+            invaders = [];
+            invaderBullets = [];
+        }
+        
+        function updateBoss() {
+            if (!bossActive || !boss) return;
+            
+            const currentTime = Date.now();
+            
+            // Boss movement patterns
+            if (currentTime - boss.lastDirectionChange > 2000) {
+                bossMovementPattern = (bossMovementPattern + 1) % 3;
+                boss.lastDirectionChange = currentTime;
+                
+                switch(bossMovementPattern) {
+                    case 0: // Horizontal movement
+                        boss.vx = (Math.random() > 0.5 ? 2 : -2);
+                        boss.vy = 0;
+                        break;
+                    case 1: // Diagonal movement
+                        boss.vx = (Math.random() > 0.5 ? 1.5 : -1.5);
+                        boss.vy = 1;
+                        break;
+                    case 2: // Vertical movement
+                        boss.vx = 0;
+                        boss.vy = 1.5;
+                        break;
+                }
+            }
+            
+            // Update boss position
+            boss.x += boss.vx;
+            boss.y += boss.vy;
+            
+            // Keep boss on screen
+            if (boss.x <= 0 || boss.x >= canvas.width - boss.width) {
+                boss.vx *= -1;
+            }
+            if (boss.y <= 0 || boss.y >= 200) {
+                boss.vy *= -1;
+            }
+            
+            // Boss shooting patterns
+            boss.shootCooldown--;
+            if (boss.shootCooldown <= 0) {
+                bossShoot();
+                boss.shootCooldown = 30 + Math.random() * 30; // Random cooldown between 0.5-1 second
+            }
+        }
+        
+        function bossShoot() {
+            if (!boss) return;
+            
+            const centerX = boss.x + boss.width / 2;
+            const centerY = boss.y + boss.height;
+            
+            // Different shooting patterns based on boss phase
+            if (bossPhase === 1) {
+                // Single shot towards player
+                const playerCenterX = player.x + player.width / 2;
+                const dx = playerCenterX - centerX;
+                const dy = player.y - centerY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                invaderBullets.push({
+                    x: centerX - 3,
+                    y: centerY,
+                    width: 6,
+                    height: 12,
+                    speed: 4,
+                    vx: (dx / distance) * 2,
+                    vy: (dy / distance) * 4
+                });
+            } else if (bossPhase === 2) {
+                // Triple shot spread
+                for (let i = -1; i <= 1; i++) {
+                    invaderBullets.push({
+                        x: centerX - 3 + i * 20,
+                        y: centerY,
+                        width: 6,
+                        height: 12,
+                        speed: 4,
+                        vx: i * 1.5,
+                        vy: 4
+                    });
+                }
+            } else if (bossPhase === 3) {
+                // Circular shot pattern
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    invaderBullets.push({
+                        x: centerX - 3,
+                        y: centerY,
+                        width: 6,
+                        height: 12,
+                        speed: 3,
+                        vx: Math.cos(angle) * 3,
+                        vy: Math.sin(angle) * 3
+                    });
+                }
+            }
+            
+            if (sounds.invaderShoot) {
+                sounds.invaderShoot();
+            }
+        }
+        
+        function drawBoss() {
+            if (!bossActive || !boss) return;
+            
+            const centerX = boss.x + boss.width / 2;
+            const centerY = boss.y + boss.height / 2;
+            
+            // Main boss body - massive alien mothership
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, boss.width / 2);
+            gradient.addColorStop(0, '#660066');
+            gradient.addColorStop(0.3, '#440044');
+            gradient.addColorStop(0.7, '#220022');
+            gradient.addColorStop(1, '#110011');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, boss.width / 2, boss.height / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Command center
+            ctx.fillStyle = '#ff4444';
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY - 20, 30, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Weapon arrays
+            ctx.fillStyle = '#888888';
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const weaponX = centerX + Math.cos(angle) * 60;
+                const weaponY = centerY + Math.sin(angle) * 30;
+                ctx.fillRect(weaponX - 4, weaponY - 4, 8, 8);
+            }
+            
+            // Engine exhausts
+            ctx.fillStyle = '#ff6600';
+            for (let i = 0; i < 4; i++) {
+                const exhaustX = boss.x + 20 + i * 40;
+                const exhaustY = boss.y + boss.height - 10;
+                ctx.beginPath();
+                ctx.arc(exhaustX, exhaustY, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Engine glow
+                ctx.save();
+                ctx.globalAlpha = 0.6;
+                ctx.fillStyle = '#ffaa00';
+                ctx.beginPath();
+                ctx.arc(exhaustX, exhaustY, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            
+            // Shield effect based on health
+            if (bossHealth > 0) {
+                ctx.save();
+                ctx.globalAlpha = 0.3 * (bossHealth / maxBossHealth);
+                ctx.strokeStyle = '#00ffff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY, boss.width / 2 + 10, boss.height / 2 + 10, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            // Damage effects
+            if (bossHealth < maxBossHealth * 0.3) {
+                // Sparks and damage
+                for (let i = 0; i < 5; i++) {
+                    const sparkX = boss.x + Math.random() * boss.width;
+                    const sparkY = boss.y + Math.random() * boss.height;
+                    ctx.fillStyle = '#ffff00';
+                    ctx.beginPath();
+                    ctx.arc(sparkX, sparkY, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        
+        function updateBossHealthBar() {
+            const healthPercentage = Math.max(0, bossHealth / maxBossHealth);
+            document.getElementById('bossHealthFill').style.width = (healthPercentage * 100) + '%';
+        }
+        
+        function checkBossCollisions() {
+            if (!bossActive || !boss) return;
+            
+            // Player bullets vs boss
+            for (let bulletIndex = bullets.length - 1; bulletIndex >= 0; bulletIndex--) {
+                const bullet = bullets[bulletIndex];
+                if (bullet.x < boss.x + boss.width &&
+                    bullet.x + bullet.width > boss.x &&
+                    bullet.y < boss.y + boss.height &&
+                    bullet.y + bullet.height > boss.y) {
+                    
+                    // Hit boss
+                    bullets.splice(bulletIndex, 1);
+                    bossHealth -= 5;
+                    score += 50;
+                    
+                    // Create explosion effect
+                    createExplosion(bullet.x, bullet.y, '#ff6600');
+                    
+                    if (sounds.invaderExplosion) {
+                        sounds.invaderExplosion();
+                    }
+                    
+                    updateBossHealthBar();
+                    updateDisplay();
+                    
+                    // Check boss phase changes
+                    if (bossHealth <= maxBossHealth * 0.66 && bossPhase === 1) {
+                        bossPhase = 2;
+                    } else if (bossHealth <= maxBossHealth * 0.33 && bossPhase === 2) {
+                        bossPhase = 3;
+                    }
+                    
+                    // Check if boss is defeated
+                    if (bossHealth <= 0) {
+                        defeatBoss();
+                    }
+                }
+            }
+        }
+        
+        function defeatBoss() {
+            bossActive = false;
+            boss = null;
+            score += 1000; // Big bonus for defeating boss
+            
+            // Hide boss health bar
+            document.getElementById('bossHealthBar').style.display = 'none';
+            
+            // Create massive explosion
+            for (let i = 0; i < 50; i++) {
+                createExplosion(
+                    canvas.width / 2 + (Math.random() - 0.5) * 200,
+                    100 + (Math.random() - 0.5) * 120,
+                    ['#ff6600', '#ffaa00', '#ff0000'][Math.floor(Math.random() * 3)]
+                );
+            }
+            
+            if (sounds.levelComplete) {
+                sounds.levelComplete();
+            }
+            
+            updateDisplay();
+            
+            // Continue to next level after boss
+            setTimeout(() => {
+                nextLevel();
+            }, 2000);
         }
         
         // Particle system for effects
@@ -1032,8 +1468,15 @@
         
         function nextLevel() {
             level++;
-            invaderSpeed = Math.abs(invaderSpeed) + 0.5;
-            createInvaders();
+            
+            // Check if we should spawn boss on level 4
+            if (level === 4 && gameMode === 'classic') {
+                spawnBoss();
+            } else {
+                invaderSpeed = Math.abs(invaderSpeed) + 0.5;
+                createInvaders();
+            }
+            
             bullets = [];
             invaderBullets = [];
             if (sounds.levelComplete) {
@@ -1151,14 +1594,30 @@
                 // Update game objects
                 updatePlayer();
                 updateBullets();
-                updateInvaders();
+                
+                if (bossActive) {
+                    updateBoss();
+                } else {
+                    updateInvaders();
+                }
+                
                 updateParticles();
                 updateStars();
                 checkCollisions();
                 
+                if (bossActive) {
+                    checkBossCollisions();
+                }
+                
                 // Draw everything
                 drawPlayer();
-                drawInvaders();
+                
+                if (bossActive) {
+                    drawBoss();
+                } else {
+                    drawInvaders();
+                }
+                
                 drawBullets();
                 drawParticles();
             } else {
@@ -1191,13 +1650,43 @@
             
             selectedShip = ship;
             shipType = ship;
-            document.getElementById('startGameBtn').disabled = false;
+            document.getElementById('nextToModeBtn').disabled = false;
         }
         
-        function startGameWithShip() {
+        function showModeSelection() {
             if (!selectedShip) return;
             
             document.getElementById('shipSelection').style.display = 'none';
+            document.getElementById('modeSelection').style.display = 'block';
+        }
+        
+        function selectMode(mode) {
+            // Remove previous selection
+            document.querySelectorAll('.mode-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // Add selection to clicked mode
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('selected');
+            
+            selectedMode = mode;
+            gameMode = mode;
+            document.getElementById('startGameBtn').disabled = false;
+            
+            // Show/hide indicators
+            const finalIndicator = document.getElementById('finalDestinationIndicator');
+            if (mode === 'final') {
+                finalIndicator.style.display = 'block';
+            } else {
+                finalIndicator.style.display = 'none';
+            }
+        }
+        
+        function startGameWithShip() {
+            if (!selectedShip || !selectedMode) return;
+            
+            document.getElementById('shipSelection').style.display = 'none';
+            document.getElementById('modeSelection').style.display = 'none';
             restartGame();
         }
         

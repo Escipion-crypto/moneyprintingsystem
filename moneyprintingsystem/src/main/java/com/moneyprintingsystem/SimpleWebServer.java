@@ -53,7 +53,7 @@ public class SimpleWebServer {
             font-family: 'Arial', sans-serif;
             margin: 0;
             padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #87CEEB 0%, #4682B4 100%);
             min-height: 100vh;
             color: white;
         }
@@ -151,18 +151,18 @@ public class SimpleWebServer {
         
         <div class="games-grid">
             <div class="game-card">
-                <h3>Tetris</h3>
-                <p>Classic block-stacking puzzle game</p>
+                <h3>🧩 Tetris</h3>
+                <p>Master the ultimate puzzle challenge! Stack falling blocks strategically to clear lines and achieve the highest score. Test your spatial skills and quick thinking in this timeless classic that never gets old!</p>
                 <a href="/tetris" class="play-button">Play Now</a>
             </div>
             <div class="game-card">
-                <h3>Flappy Birds</h3>
-                <p>Navigate a bird through pipes</p>
+                <h3>🐦 Flappy Birds</h3>
+                <p>Take flight in this addictive arcade adventure! Guide your feathered friend through treacherous pipes with precise timing. Simple controls, endless fun - how far can you soar?</p>
                 <a href="/flappybirds" class="play-button">Play Now</a>
             </div>
             <div class="game-card">
-                <h3>Space Invaders</h3>
-                <p>Defend Earth from alien invasion</p>
+                <h3>👾 Space Invaders</h3>
+                <p>Earth's last hope is in your hands! Command your spaceship against waves of alien invaders in this legendary retro shooter. Fast reflexes and strategic movement are key to saving humanity!</p>
                 <a href="/spaceinvaders" class="play-button">Play Now</a>
             </div>
         </div>

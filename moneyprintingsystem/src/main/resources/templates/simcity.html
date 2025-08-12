@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimCity Builder</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #87CEEB 0%, #4682B4 100%);
+            color: white;
+            overflow: hidden;
+        }
+        
+        .header {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .back-button {
+            display: inline-block;
+            padding: 8px 16px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .back-button:hover {
+            background: linear-gradient(45deg, #2980b9, #3498db);
+            transform: translateY(-2px);
+        }
+        
+        .toolbar {
+            position: absolute;
+            left: 10px;
+            top: 100px;
+            width: 120px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            padding: 10px;
+            z-index: 100;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+        
+        .tool-category {
+            margin-bottom: 15px;
+        }
+        
+        .tool-category h4 {
+            margin: 0 0 8px 0;
+            color: #ecf0f1;
+            font-size: 0.9em;
+            border-bottom: 1px solid #34495e;
+            padding-bottom: 3px;
+        }
+        
+        .tool-button {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin: 3px 0;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.8em;
+            text-align: left;
+        }
+        
+        .tool-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+        
+        .tool-button.selected {
+            background: #3498db;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            min-width: 200px;
+        }
+        
+        .ui-overlay h3 {
+            margin-top: 0;
+            color: #ecf0f1;
+            font-size: 1.2em;
+        }
+        
+        .city-stats {
+            font-size: 1em;
+            margin: 8px 0;
+        }
+        
+        .population {
+            color: #2ecc71;
+        }
+        
+        .money {
+            color: #f1c40f;
+        }
+        
+        .happiness {
+            color: #e74c3c;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 150px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .controls h4 {
+            margin-top: 0;
+            color: #ecf0f1;
+        }
+        
+        .controls p {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        
+        .notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(52, 152, 219, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            animation: fadeInOut 3s ease-in-out;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+        
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/" class="back-button">← Back to Games</a>
+        <h1>🏙️ SimCity Builder</h1>
+    </div>
+    
+    <div class="toolbar">
+        <div class="tool-category">
+            <h4>🏠 Residential</h4>
+            <button class="tool-button selected" onclick="selectTool('house')" id="houseBtn">
+                🏠 House ($500)
+            </button>
+            <button class="tool-button" onclick="selectTool('apartment')" id="apartmentBtn">
+                🏢 Apartment ($1500)
+            </button>
+        </div>
+        
+        <div class="tool-category">
+            <h4>🏭 Commercial</h4>
+            <button class="tool-button" onclick="selectTool('shop')" id="shopBtn">
+                🏪 Shop ($800)
+            </button>
+            <button class="tool-button" onclick="selectTool('office')" id="officeBtn">
+                🏢 Office ($2000)
+            </button>
+        </div>
+        
+        <div class="tool-category">
+            <h4>🏭 Industrial</h4>
+            <button class="tool-button" onclick="selectTool('factory')" id="factoryBtn">
+                🏭 Factory ($1200)
+            </button>
+            <button class="tool-button" onclick="selectTool('warehouse')" id="warehouseBtn">
+                📦 Warehouse ($1000)
+            </button>
+        </div>
+        
+        <div class="tool-category">
+            <h4>🚧 Infrastructure</h4>
+            <button class="tool-button" onclick="selectTool('road')" id="roadBtn">
+                🛣️ Road ($100)
+            </button>
+            <button class="tool-button" onclick="selectTool('power')" id="powerBtn">
+                ⚡ Power Plant ($3000)
+            </button>
+            <button class="tool-button" onclick="selectTool('water')" id="waterBtn">
+                💧 Water Tower ($2500)
+            </button>
+        </div>
+        
+        <div class="tool-category">
+            <h4>🌳 Environment</h4>
+            <button class="tool-button" onclick="selectTool('park')" id="parkBtn">
+                🌳 Park ($300)
+            </button>
+            <button class="tool-button" onclick="selectTool('lake')" id="lakeBtn">
+                🌊 Lake ($600)
+            </button>
+        </div>
+        
+        <div class="tool-category">
+            <h4>🗑️ Tools</h4>
+            <button class="tool-button" onclick="selectTool('bulldozer')" id="bulldozerBtn">
+                🚜 Bulldozer
+            </button>
+        </div>
+    </div>
+    
+    <div class="ui-overlay">
+        <h3>City Stats</h3>
+        <div class="city-stats population">Population: <span id="population">0</span></div>
+        <div class="city-stats money">Money: $<span id="money">10000</span></div>
+        <div class="city-stats happiness">Happiness: <span id="happiness">50</span>%</div>
+        <div class="city-stats">Power: <span id="power">0</span>/<span id="powerCapacity">0</span></div>
+        <div class="city-stats">Water: <span id="water">0</span>/<span id="waterCapacity">0</span></div>
+    </div>
+    
+    <div class="controls">
+        <h4>Controls:</h4>
+        <p>Click - Place/Remove Building</p>
+        <p>WASD/Arrow Keys - Move Camera</p>
+        <p>Mouse Wheel - Zoom</p>
+        <p>Space - Pause/Resume</p>
+    </div>
+    
+    <div id="notification" class="notification">
+        <h3 id="notificationTitle">Welcome!</h3>
+        <p id="notificationText">Start building your city!</p>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Game variables
+        let scene, camera, renderer, raycaster, mouse;
+        let buildings = [];
+        let roads = [];
+        let selectedTool = 'house';
+        let gameRunning = true;
+        let keys = {};
+        
+        // City stats
+        let cityStats = {
+            population: 0,
+            money: 10000,
+            happiness: 50,
+            power: 0,
+            powerCapacity: 0,
+            water: 0,
+            waterCapacity: 0
+        };
+        
+        // Building costs and properties
+        const buildingData = {
+            house: { cost: 500, population: 4, power: -1, water: -1, happiness: 2, color: 0x8B4513 },
+            apartment: { cost: 1500, population: 12, power: -3, water: -3, happiness: 1, color: 0x696969 },
+            shop: { cost: 800, population: 0, power: -2, water: -1, happiness: 3, income: 50, color: 0x32CD32 },
+            office: { cost: 2000, population: 0, power: -4, water: -2, happiness: 1, income: 100, color: 0x4169E1 },
+            factory: { cost: 1200, population: 0, power: -6, water: -4, happiness: -2, income: 150, color: 0x8B0000 },
+            warehouse: { cost: 1000, population: 0, power: -2, water: -1, happiness: -1, income: 75, color: 0x708090 },
+            road: { cost: 100, population: 0, power: 0, water: 0, happiness: 1, color: 0x2F4F4F },
+            power: { cost: 3000, population: 0, power: 50, water: -2, happiness: -3, color: 0xFFD700 },
+            water: { cost: 2500, population: 0, power: -3, water: 40, happiness: 2, color: 0x00CED1 },
+            park: { cost: 300, population: 0, power: 0, water: -1, happiness: 5, color: 0x228B22 },
+            lake: { cost: 600, population: 0, power: 0, water: 10, happiness: 4, color: 0x0000FF }
+        };
+        
+        // Game constants
+        const WORLD_SIZE = 50;
+        const GRID_SIZE = 2;
+        const CAMERA_SPEED = 0.5;
+        
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x87CEEB, 40, 100);
+            
+            // Create isometric camera
+            camera = new THREE.OrthographicCamera(
+                -25, 25, 18, -18, 0.1, 1000
+            );
+            camera.position.set(30, 30, 30);
+            camera.lookAt(0, 0, 0);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x87CEEB);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+            renderer.domElement.id = 'gameCanvas';
+            
+            // Create raycaster for mouse interaction
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            // Add lighting
+            setupLighting();
+            
+            // Create ground
+            createGround();
+            
+            // Create initial water bodies
+            createInitialWater();
+            
+            updateUI();
+            showNotification("Welcome to SimCity!", "Start building your dream city!");
+            
+            // Start game loop
+            animate();
+        }
+        
+        function setupLighting() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            // Directional light (sun)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(20, 30, 10);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 100;
+            directionalLight.shadow.camera.left = -30;
+            directionalLight.shadow.camera.right = 30;
+            directionalLight.shadow.camera.top = 30;
+            directionalLight.shadow.camera.bottom = -30;
+            scene.add(directionalLight);
+        }
+        
+        function createGround() {
+            // Create main ground
+            const groundGeometry = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
+            const groundMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x90EE90,
+                transparent: true,
+                opacity: 0.8
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            ground.userData = { type: 'ground' };
+            scene.add(ground);
+            
+            // Create grid pattern
+            const gridHelper = new THREE.GridHelper(WORLD_SIZE, WORLD_SIZE / GRID_SIZE, 0x228B22, 0x228B22);
+            gridHelper.material.opacity = 0.3;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+        }
+        
+        function createInitialWater() {
+            // Create a river running through the city
+            for (let x = 15; x <= 25; x += GRID_SIZE) {
+                for (let z = -20; z <= 20; z += GRID_SIZE) {
+                    createWaterTile(x, z);
+                }
+            }
+            
+            // Create a small lake
+            for (let x = -20; x <= -10; x += GRID_SIZE) {
+                for (let z = 10; z <= 20; z += GRID_SIZE) {
+                    createWaterTile(x, z);
+                }
+            }
+        }
+        
+        function createWaterTile(x, z) {
+            const waterGeometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE);
+            const waterMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x0077be,
+                transparent: true,
+                opacity: 0.7
+            });
+            const water = new THREE.Mesh(waterGeometry, waterMaterial);
+            water.rotation.x = -Math.PI / 2;
+            water.position.set(x, 0.1, z);
+            water.userData = { type: 'water', permanent: true };
+            scene.add(water);
+        }
+        
+        function createBuilding(type, position) {
+            const data = buildingData[type];
+            if (!data) return null;
+            
+            const building = new THREE.Group();
+            let geometry, material, mesh;
+            
+            switch (type) {
+                case 'house':
+                    // Simple house
+                    geometry = new THREE.BoxGeometry(1.5, 2, 1.5);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 1;
+                    building.add(mesh);
+                    
+                    // Roof
+                    const roofGeometry = new THREE.ConeGeometry(1.2, 1, 4);
+                    const roofMaterial = new THREE.MeshLambertMaterial({ color: 0x8B0000 });
+                    const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+                    roof.position.y = 2.5;
+                    roof.rotation.y = Math.PI / 4;
+                    building.add(roof);
+                    break;
+                    
+                case 'apartment':
+                    // Tall apartment building
+                    geometry = new THREE.BoxGeometry(1.8, 6, 1.8);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 3;
+                    building.add(mesh);
+                    break;
+                    
+                case 'shop':
+                    // Commercial building
+                    geometry = new THREE.BoxGeometry(2, 2.5, 1.5);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 1.25;
+                    building.add(mesh);
+                    break;
+                    
+                case 'office':
+                    // Office tower
+                    geometry = new THREE.BoxGeometry(2, 8, 2);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 4;
+                    building.add(mesh);
+                    break;
+                    
+                case 'factory':
+                    // Industrial building
+                    geometry = new THREE.BoxGeometry(3, 3, 2);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 1.5;
+                    building.add(mesh);
+                    
+                    // Smokestack
+                    const stackGeometry = new THREE.CylinderGeometry(0.2, 0.2, 3, 8);
+                    const stackMaterial = new THREE.MeshLambertMaterial({ color: 0x2F4F4F });
+                    const stack = new THREE.Mesh(stackGeometry, stackMaterial);
+                    stack.position.set(1, 4.5, 0);
+                    building.add(stack);
+                    break;
+                    
+                case 'warehouse':
+                    // Warehouse
+                    geometry = new THREE.BoxGeometry(3, 2, 3);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 1;
+                    building.add(mesh);
+                    break;
+                    
+                case 'road':
+                    // Road tile
+                    geometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.rotation.x = -Math.PI / 2;
+                    mesh.position.y = 0.05;
+                    building.add(mesh);
+                    break;
+                    
+                case 'power':
+                    // Power plant
+                    geometry = new THREE.BoxGeometry(4, 4, 3);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 2;
+                    building.add(mesh);
+                    
+                    // Power lines
+                    const lineGeometry = new THREE.CylinderGeometry(0.1, 0.1, 6, 6);
+                    const lineMaterial = new THREE.MeshLambertMaterial({ color: 0x000000 });
+                    const line = new THREE.Mesh(lineGeometry, lineMaterial);
+                    line.position.set(2, 5, 0);
+                    building.add(line);
+                    break;
+                    
+                case 'water':
+                    // Water tower
+                    geometry = new THREE.CylinderGeometry(1, 1, 2, 8);
+                    material = new THREE.MeshLambertMaterial({ color: data.color });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.y = 4;
+                    building.add(mesh);
+                    
+                    // Support tower
+                    const supportGeometry = new THREE.CylinderGeometry(0.2, 0.2, 4, 6);
+                    const supportMaterial = new THREE.MeshLambertMaterial({ color: 0x696969 });
+                    const support = new THREE.Mesh(supportGeometry, supportMaterial);
+                    support.position.y = 2;
+                    building.add(support);
+                    break;
+                    
+                case 'park':
+                    // Park with trees
+                    for (let i = 0; i < 3; i++) {
+                        const treeGeometry = new THREE.ConeGeometry(0.3, 1.5, 6);
+                        const treeMaterial = new THREE.MeshLambertMaterial({ color: data.color });
+                        const tree = new THREE.Mesh(treeGeometry, treeMaterial);
+                        tree.position.set(
+                            (Math.random() - 0.5) * 1.5,
+                            0.75,
+                            (Math.random() - 0.5) * 1.5
+                        );
+                        building.add(tree);
+                    }
+                    break;
+                    
+                case 'lake':
+                    // Lake tile
+                    geometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE);
+                    material = new THREE.MeshLambertMaterial({ 
+                        color: data.color,
+                        transparent: true,
+                        opacity: 0.7
+                    });
+                    mesh = new THREE.Mesh(geometry, material);
+                    mesh.rotation.x = -Math.PI / 2;
+                    mesh.position.y = 0.1;
+                    building.add(mesh);
+                    break;
+            }
+            
+            // Add shadows to all meshes
+            building.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+            
+            building.position.set(position.x, 0, position.z);
+            building.userData = { 
+                type: type, 
+                data: data,
+                built: Date.now()
+            };
+            
+            buildings.push(building);
+            scene.add(building);
+            
+            return building;
+        }
+        
+        function selectTool(tool) {
+            selectedTool = tool;
+            
+            // Update button styles
+            document.querySelectorAll('.tool-button').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.getElementById(tool + 'Btn').classList.add('selected');
+        }
+        
+        function handleMouseClick(event) {
+            if (!gameRunning) return;
+            
+            // Calculate mouse position in normalized device coordinates
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Update the picking ray with the camera and mouse position
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Calculate objects intersecting the picking ray
+            const intersects = raycaster.intersectObjects(scene.children, true);
+            
+            if (intersects.length > 0) {
+                const intersect = intersects[0];
+                const point = intersect.point;
+                
+                // Snap to grid
+                const gridX = Math.round(point.x / GRID_SIZE) * GRID_SIZE;
+                const gridZ = Math.round(point.z / GRID_SIZE) * GRID_SIZE;
+                
+                if (selectedTool === 'bulldozer') {
+                    demolishBuilding(gridX, gridZ);
+                } else {
+                    placeBuilding(selectedTool, gridX, gridZ);
+                }
+            }
+        }
+        
+        function placeBuilding(type, x, z) {
+            const data = buildingData[type];
+            if (!data) return;
+            
+            // Check if we have enough money
+            if (cityStats.money < data.cost) {
+                showNotification("Insufficient Funds!", `Need $${data.cost}, have $${cityStats.money}`);
+                return;
+            }
+            
+            // Check if position is within bounds
+            const halfWorld = WORLD_SIZE / 2 - 2;
+            if (Math.abs(x) > halfWorld || Math.abs(z) > halfWorld) {
+                showNotification("Out of Bounds!", "Build within city limits");
+                return;
+            }
+            
+            // Check if position is occupied
+            const existingBuilding = buildings.find(building => 
+                Math.abs(building.position.x - x) < 1 && 
+                Math.abs(building.position.z - z) < 1
+            );
+            
+            if (existingBuilding) {
+                showNotification("Position Occupied!", "Clear the area first");
+                return;
+            }
+            
+            // Check if it's water (only allow water-compatible buildings)
+            const isWater = scene.children.some(child => 
+                child.userData.type === 'water' &&
+                Math.abs(child.position.x - x) < 1 && 
+                Math.abs(child.position.z - z) < 1
+            );
+            
+            if (isWater && type !== 'lake') {
+                showNotification("Cannot Build on Water!", "Use land or build lakes");
+                return;
+            }
+            
+            // Create the building
+            const building = createBuilding(type, { x, z });
+            if (building) {
+                // Deduct cost
+                cityStats.money -= data.cost;
+                
+                // Update city stats
+                updateCityStats();
+                updateUI();
+                
+                // Animate building construction
+                animateBuildingConstruction(building);
+                
+                showNotification(`${type.charAt(0).toUpperCase() + type.slice(1)} Built!`, `Cost: $${data.cost}`);
+            }
+        }
+        
+        function demolishBuilding(x, z) {
+            const buildingIndex = buildings.findIndex(building => 
+                Math.abs(building.position.x - x) < 1 && 
+                Math.abs(building.position.z - z) < 1
+            );
+            
+            if (buildingIndex !== -1) {
+                const building = buildings[buildingIndex];
+                const refund = Math.floor(building.userData.data.cost * 0.5);
+                
+                // Remove building
+                scene.remove(building);
+                buildings.splice(buildingIndex, 1);
+                
+                // Refund money
+                cityStats.money += refund;
+                
+                // Update city stats
+                updateCityStats();
+                updateUI();
+                
+                showNotification("Building Demolished!", `Refund: $${refund}`);
+            }
+        }
+        
+        function animateBuildingConstruction(building) {
+            const originalScale = building.scale.clone();
+            building.scale.set(0.1, 0.1, 0.1);
+            
+            const startTime = Date.now();
+            const duration = 1000;
+            
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Eased growth animation
+                const scale = 0.1 + (0.9 * (1 - Math.pow(1 - progress, 3)));
+                building.scale.set(
+                    originalScale.x * scale,
+                    originalScale.y * scale,
+                    originalScale.z * scale
+                );
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                }
+            }
+            
+            animate();
+        }
+        
+        function updateCityStats() {
+            // Reset stats
+            cityStats.population = 0;
+            cityStats.happiness = 50; // Base happiness
+            cityStats.power = 0;
+            cityStats.powerCapacity = 0;
+            cityStats.water = 0;
+            cityStats.waterCapacity = 0;
+            
+            let totalIncome = 0;
+            
+            // Calculate stats from all buildings
+            buildings.forEach(building => {
+                const data = building.userData.data;
+                
+                cityStats.population += data.population || 0;
+                cityStats.happiness += data.happiness || 0;
+                cityStats.powerCapacity += Math.max(0, data.power || 0);
+                cityStats.power += Math.min(0, data.power || 0);
+                cityStats.waterCapacity += Math.max(0, data.water || 0);
+                cityStats.water += Math.min(0, data.water || 0);
+                totalIncome += data.income || 0;
+            });
+            
+            // Convert negative power/water to positive consumption
+            cityStats.power = Math.abs(cityStats.power);
+            cityStats.water = Math.abs(cityStats.water);
+            
+            // Clamp happiness
+            cityStats.happiness = Math.max(0, Math.min(100, cityStats.happiness));
+            
+            // Generate income based on commercial buildings and happiness
+            const incomeMultiplier = cityStats.happiness / 100;
+            const income = Math.floor(totalIncome * incomeMultiplier);
+            
+            // Add income every few seconds (simulated)
+            if (Date.now() % 3000 < 50) {
+                cityStats.money += income;
+            }
+        }
+        
+        function handleInput() {
+            if (!gameRunning) return;
+            
+            const moveSpeed = CAMERA_SPEED;
+            
+            // Camera movement
+            if (keys['KeyW'] || keys['ArrowUp']) {
+                camera.position.z -= moveSpeed;
+            }
+            if (keys['KeyS'] || keys['ArrowDown']) {
+                camera.position.z += moveSpeed;
+            }
+            if (keys['KeyA'] || keys['ArrowLeft']) {
+                camera.position.x -= moveSpeed;
+            }
+            if (keys['KeyD'] || keys['ArrowRight']) {
+                camera.position.x += moveSpeed;
+            }
+            
+            // Pause/Resume
+            if (keys['Space']) {
+                gameRunning = !gameRunning;
+                keys['Space'] = false;
+                showNotification(gameRunning ? "Game Resumed" : "Game Paused", "");
+            }
+        }
+        
+        function showNotification(title, text) {
+            document.getElementById('notificationTitle').textContent = title;
+            document.getElementById('notificationText').textContent = text;
+            document.getElementById('notification').style.display = 'block';
+            
+            setTimeout(() => {
+                document.getElementById('notification').style.display = 'none';
+            }, 3000);
+        }
+        
+        function updateUI() {
+            document.getElementById('population').textContent = cityStats.population;
+            document.getElementById('money').textContent = cityStats.money;
+            document.getElementById('happiness').textContent = Math.round(cityStats.happiness);
+            document.getElementById('power').textContent = cityStats.power;
+            document.getElementById('powerCapacity').textContent = cityStats.powerCapacity;
+            document.getElementById('water').textContent = cityStats.water;
+            document.getElementById('waterCapacity').textContent = cityStats.waterCapacity;
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            handleInput();
+            
+            if (gameRunning) {
+                updateCityStats();
+                updateUI();
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Event listeners
+        document.addEventListener('keydown', (event) => {
+            keys[event.code] = true;
+            
+            // Prevent default for game keys
+            if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space'].includes(event.code)) {
+                event.preventDefault();
+            }
+        });
+        
+        document.addEventListener('keyup', (event) => {
+            keys[event.code] = false;
+        });
+        
+        document.addEventListener('click', handleMouseClick);
+        
+        window.addEventListener('resize', () => {
+            const aspect = window.innerWidth / window.innerHeight;
+            camera.left = -25 * aspect;
+            camera.right = 25 * aspect;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Mouse wheel zoom
+        document.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            const zoomSpeed = 0.1;
+            const zoom = event.deltaY > 0 ? 1 + zoomSpeed : 1 - zoomSpeed;
+            
+            camera.left *= zoom;
+            camera.right *= zoom;
+            camera.top *= zoom;
+            camera.bottom *= zoom;
+            camera.updateProjectionMatrix();
+        });
+        
+        // Start the game
+        init();
+    </script>
+</body>
+</html>

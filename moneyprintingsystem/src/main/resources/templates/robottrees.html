@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Trees</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #CD853F 0%, #A0522D 100%);
+            color: white;
+            overflow: hidden;
+        }
+        
+        .header {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .back-button {
+            display: inline-block;
+            padding: 8px 16px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .back-button:hover {
+            background: linear-gradient(45deg, #2980b9, #3498db);
+            transform: translateY(-2px);
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            min-width: 200px;
+        }
+        
+        .ui-overlay h3 {
+            margin-top: 0;
+            color: #ecf0f1;
+            font-size: 1.2em;
+        }
+        
+        .trees-planted {
+            font-size: 1.2em;
+            margin: 10px 0;
+            color: #2ecc71;
+        }
+        
+        .energy-display {
+            font-size: 1.1em;
+            margin: 10px 0;
+            color: #f39c12;
+        }
+        
+        .tree-selector {
+            margin: 15px 0;
+        }
+        
+        .tree-button {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .tree-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .tree-button.selected {
+            background: #2ecc71;
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .controls h4 {
+            margin-top: 0;
+            color: #ecf0f1;
+        }
+        
+        .controls p {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        
+        .achievement {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(46, 204, 113, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            animation: fadeInOut 3s ease-in-out;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+        
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/" class="back-button">← Back to Games</a>
+        <h1>🤖 Robot Trees</h1>
+    </div>
+    
+    <div class="ui-overlay">
+        <h3>Garden Stats</h3>
+        <div class="trees-planted">Trees: <span id="treesPlanted">0</span></div>
+        <div class="energy-display">Energy: <span id="energy">100</span>%</div>
+        
+        <div class="tree-selector">
+            <h4 style="margin: 10px 0 5px 0; color: #ecf0f1;">Tree Types:</h4>
+            <button class="tree-button selected" onclick="selectTreeType('oak')" id="oakBtn">
+                🌳 Oak Tree (Cost: 10)
+            </button>
+            <button class="tree-button" onclick="selectTreeType('pine')" id="pineBtn">
+                🌲 Pine Tree (Cost: 15)
+            </button>
+            <button class="tree-button" onclick="selectTreeType('cherry')" id="cherryBtn">
+                🌸 Cherry Tree (Cost: 20)
+            </button>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <h4>Controls:</h4>
+        <p>WASD/Arrow Keys - Move Robot</p>
+        <p>Space - Plant Selected Tree</p>
+        <p>R - Recharge Energy</p>
+        <p>Click - Select Tree Type</p>
+    </div>
+    
+    <div id="achievement" class="achievement">
+        <h3 id="achievementTitle">Achievement Unlocked!</h3>
+        <p id="achievementText">You planted your first tree!</p>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Game variables
+        let scene, camera, renderer;
+        let robot, trees = [];
+        let treesPlanted = 0, energy = 100;
+        let selectedTreeType = 'oak';
+        let keys = {};
+        let gameRunning = true;
+        
+        // Game constants
+        const WORLD_SIZE = 40;
+        const ROBOT_SPEED = 0.2;
+        const TREE_COSTS = { oak: 10, pine: 15, cherry: 20 };
+        const ENERGY_RECHARGE_RATE = 2;
+        const GRID_SIZE = 2;
+        
+        // Achievement system
+        let achievements = {
+            firstTree: false,
+            tenTrees: false,
+            fiftyTrees: false,
+            allTreeTypes: false
+        };
+        
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0xCD853F, 30, 80);
+            
+            // Create isometric camera
+            camera = new THREE.OrthographicCamera(
+                -20, 20, 15, -15, 0.1, 1000
+            );
+            camera.position.set(20, 20, 20);
+            camera.lookAt(0, 0, 0);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0xCD853F);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+            renderer.domElement.id = 'gameCanvas';
+            
+            // Add lighting
+            setupLighting();
+            
+            // Create ground
+            createGround();
+            
+            // Create robot
+            createRobot();
+            
+            updateUI();
+            
+            // Start game loop
+            animate();
+        }
+        
+        function setupLighting() {
+            // Ambient light (warmer Mars atmosphere)
+            const ambientLight = new THREE.AmbientLight(0x8B4513, 0.5);
+            scene.add(ambientLight);
+            
+            // Directional light (Mars sun - more orange/red)
+            const directionalLight = new THREE.DirectionalLight(0xFFB366, 0.7);
+            directionalLight.position.set(10, 20, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -25;
+            directionalLight.shadow.camera.right = 25;
+            directionalLight.shadow.camera.top = 25;
+            directionalLight.shadow.camera.bottom = -25;
+            scene.add(directionalLight);
+        }
+        
+        function createGround() {
+            // Create Mars ground
+            const groundGeometry = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
+            const groundMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xA0522D,
+                transparent: true,
+                opacity: 0.8
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Create grid pattern
+            const gridHelper = new THREE.GridHelper(WORLD_SIZE, WORLD_SIZE / GRID_SIZE, 0x8B4513, 0x8B4513);
+            gridHelper.material.opacity = 0.3;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+        }
+        
+        function createRobot() {
+            robot = new THREE.Group();
+            
+            // Robot body (main chassis)
+            const bodyGeometry = new THREE.BoxGeometry(1, 0.8, 1.2);
+            const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x34495e });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0.4;
+            body.castShadow = true;
+            robot.add(body);
+            
+            // Robot head
+            const headGeometry = new THREE.SphereGeometry(0.4, 8, 8);
+            const headMaterial = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 1.2;
+            head.castShadow = true;
+            robot.add(head);
+            
+            // Robot eyes (glowing)
+            const eyeGeometry = new THREE.SphereGeometry(0.08, 6, 6);
+            const eyeMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x00ff00,
+                emissive: 0x00ff00,
+                emissiveIntensity: 0.5
+            });
+            
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.15, 1.2, 0.35);
+            robot.add(leftEye);
+            
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.15, 1.2, 0.35);
+            robot.add(rightEye);
+            
+            // Robot arms
+            const armGeometry = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 6);
+            const armMaterial = new THREE.MeshLambertMaterial({ color: 0x7f8c8d });
+            
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(-0.7, 0.4, 0);
+            leftArm.rotation.z = Math.PI / 6;
+            leftArm.castShadow = true;
+            robot.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(0.7, 0.4, 0);
+            rightArm.rotation.z = -Math.PI / 6;
+            rightArm.castShadow = true;
+            robot.add(rightArm);
+            
+            // Robot legs/wheels
+            const wheelGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8);
+            const wheelMaterial = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
+            
+            const leftWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            leftWheel.position.set(-0.4, 0.1, 0.4);
+            leftWheel.rotation.x = Math.PI / 2;
+            leftWheel.castShadow = true;
+            robot.add(leftWheel);
+            
+            const rightWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            rightWheel.position.set(0.4, 0.1, 0.4);
+            rightWheel.rotation.x = Math.PI / 2;
+            rightWheel.castShadow = true;
+            robot.add(rightWheel);
+            
+            const backWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            backWheel.position.set(0, 0.1, -0.4);
+            backWheel.rotation.x = Math.PI / 2;
+            backWheel.castShadow = true;
+            robot.add(backWheel);
+            
+            // Planting tool (on right arm)
+            const toolGeometry = new THREE.ConeGeometry(0.15, 0.5, 6);
+            const toolMaterial = new THREE.MeshLambertMaterial({ color: 0xe67e22 });
+            const tool = new THREE.Mesh(toolGeometry, toolMaterial);
+            tool.position.set(0.9, 0.1, 0);
+            tool.rotation.z = -Math.PI / 2;
+            tool.castShadow = true;
+            robot.add(tool);
+            
+            // Energy indicator (glowing core)
+            const coreGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+            const coreMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x3498db,
+                emissive: 0x3498db,
+                emissiveIntensity: 0.3,
+                transparent: true,
+                opacity: 0.7
+            });
+            const core = new THREE.Mesh(coreGeometry, coreMaterial);
+            core.position.y = 0.4;
+            robot.add(core);
+            
+            robot.position.set(0, 0, 0);
+            robot.userData = { leftEye, rightEye, core, leftWheel, rightWheel, backWheel };
+            
+            scene.add(robot);
+        }
+        
+        function createTree(type, position) {
+            const tree = new THREE.Group();
+            
+            let trunkHeight, trunkRadius, foliageGeometry, foliageColor, trunkColor;
+            
+            switch (type) {
+                case 'oak':
+                    trunkHeight = 2;
+                    trunkRadius = 0.15;
+                    foliageGeometry = new THREE.SphereGeometry(1.2, 8, 8);
+                    foliageColor = 0x228B22;
+                    trunkColor = 0x8B4513;
+                    break;
+                case 'pine':
+                    trunkHeight = 3;
+                    trunkRadius = 0.12;
+                    foliageGeometry = new THREE.ConeGeometry(1, 2.5, 8);
+                    foliageColor = 0x006400;
+                    trunkColor = 0x654321;
+                    break;
+                case 'cherry':
+                    trunkHeight = 2.5;
+                    trunkRadius = 0.13;
+                    foliageGeometry = new THREE.SphereGeometry(1.1, 8, 8);
+                    foliageColor = 0xFFB6C1;
+                    trunkColor = 0x8B4513;
+                    break;
+            }
+            
+            // Create trunk
+            const trunkGeometry = new THREE.CylinderGeometry(trunkRadius, trunkRadius * 1.2, trunkHeight, 8);
+            const trunkMaterial = new THREE.MeshLambertMaterial({ color: trunkColor });
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.position.y = trunkHeight / 2;
+            trunk.castShadow = true;
+            tree.add(trunk);
+            
+            // Create foliage
+            const foliageMaterial = new THREE.MeshLambertMaterial({ color: foliageColor });
+            const foliage = new THREE.Mesh(foliageGeometry, foliageMaterial);
+            
+            if (type === 'pine') {
+                foliage.position.y = trunkHeight + 0.8;
+            } else {
+                foliage.position.y = trunkHeight + 0.5;
+            }
+            
+            foliage.castShadow = true;
+            tree.add(foliage);
+            
+            // Add some variation to foliage
+            foliage.scale.x += (Math.random() - 0.5) * 0.3;
+            foliage.scale.z += (Math.random() - 0.5) * 0.3;
+            
+            // Position tree
+            tree.position.set(position.x, position.y, position.z);
+            tree.userData = { type: type, planted: Date.now() };
+            
+            // Add gentle swaying animation
+            tree.userData.swayOffset = Math.random() * Math.PI * 2;
+            
+            trees.push(tree);
+            scene.add(tree);
+            
+            // Animate tree growth
+            tree.scale.set(0.1, 0.1, 0.1);
+            animateTreeGrowth(tree);
+        }
+        
+        function animateTreeGrowth(tree) {
+            const startTime = Date.now();
+            const growthDuration = 1000; // 1 second
+            
+            function grow() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / growthDuration, 1);
+                
+                // Eased growth animation
+                const scale = 0.1 + (0.9 * (1 - Math.pow(1 - progress, 3)));
+                tree.scale.set(scale, scale, scale);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(grow);
+                }
+            }
+            
+            grow();
+        }
+        
+        function handleInput() {
+            if (!gameRunning) return;
+            
+            const moveSpeed = ROBOT_SPEED;
+            let moved = false;
+            
+            // Movement
+            if (keys['KeyW'] || keys['ArrowUp']) {
+                robot.position.z -= moveSpeed;
+                moved = true;
+            }
+            if (keys['KeyS'] || keys['ArrowDown']) {
+                robot.position.z += moveSpeed;
+                moved = true;
+            }
+            if (keys['KeyA'] || keys['ArrowLeft']) {
+                robot.position.x -= moveSpeed;
+                moved = true;
+            }
+            if (keys['KeyD'] || keys['ArrowRight']) {
+                robot.position.x += moveSpeed;
+                moved = true;
+            }
+            
+            // Constrain robot to world bounds
+            const halfWorld = WORLD_SIZE / 2 - 1;
+            robot.position.x = Math.max(-halfWorld, Math.min(halfWorld, robot.position.x));
+            robot.position.z = Math.max(-halfWorld, Math.min(halfWorld, robot.position.z));
+            
+            // Animate wheels when moving
+            if (moved && robot.userData) {
+                const time = Date.now() * 0.01;
+                robot.userData.leftWheel.rotation.y += 0.2;
+                robot.userData.rightWheel.rotation.y += 0.2;
+                robot.userData.backWheel.rotation.y += 0.2;
+            }
+            
+            // Plant tree
+            if (keys['Space']) {
+                plantTree();
+                keys['Space'] = false; // Prevent continuous planting
+            }
+            
+            // Recharge energy
+            if (keys['KeyR']) {
+                rechargeEnergy();
+            }
+        }
+        
+        function plantTree() {
+            const cost = TREE_COSTS[selectedTreeType];
+            
+            if (energy < cost) {
+                showAchievement("Not Enough Energy!", "Recharge with R key");
+                return;
+            }
+            
+            // Check if position is clear
+            const robotPos = robot.position.clone();
+            robotPos.y = 0;
+            
+            // Snap to grid
+            robotPos.x = Math.round(robotPos.x / GRID_SIZE) * GRID_SIZE;
+            robotPos.z = Math.round(robotPos.z / GRID_SIZE) * GRID_SIZE;
+            
+            // Check for existing trees at this position
+            const existingTree = trees.find(tree => 
+                Math.abs(tree.position.x - robotPos.x) < 1 && 
+                Math.abs(tree.position.z - robotPos.z) < 1
+            );
+            
+            if (existingTree) {
+                showAchievement("Position Occupied!", "Find an empty spot");
+                return;
+            }
+            
+            // Plant the tree
+            createTree(selectedTreeType, robotPos);
+            energy -= cost;
+            treesPlanted++;
+            
+            // Check achievements
+            checkAchievements();
+            
+            updateUI();
+            
+            // Robot planting animation
+            animateRobotPlanting();
+        }
+        
+        function animateRobotPlanting() {
+            const originalY = robot.position.y;
+            const startTime = Date.now();
+            const duration = 500;
+            
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = elapsed / duration;
+                
+                if (progress < 0.5) {
+                    // Lower robot
+                    robot.position.y = originalY - (progress * 2) * 0.3;
+                } else {
+                    // Raise robot
+                    robot.position.y = originalY - (2 - progress * 2) * 0.3;
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    robot.position.y = originalY;
+                }
+            }
+            
+            animate();
+        }
+        
+        function rechargeEnergy() {
+            if (energy < 100) {
+                energy = Math.min(100, energy + ENERGY_RECHARGE_RATE);
+                updateUI();
+                
+                // Animate energy core
+                if (robot.userData && robot.userData.core) {
+                    robot.userData.core.material.emissiveIntensity = 0.8;
+                    setTimeout(() => {
+                        robot.userData.core.material.emissiveIntensity = 0.3;
+                    }, 100);
+                }
+            }
+        }
+        
+        function selectTreeType(type) {
+            selectedTreeType = type;
+            
+            // Update button styles
+            document.querySelectorAll('.tree-button').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.getElementById(type + 'Btn').classList.add('selected');
+        }
+        
+        function checkAchievements() {
+            if (!achievements.firstTree && treesPlanted >= 1) {
+                achievements.firstTree = true;
+                showAchievement("First Tree!", "Welcome to gardening!");
+            }
+            
+            if (!achievements.tenTrees && treesPlanted >= 10) {
+                achievements.tenTrees = true;
+                showAchievement("Green Thumb!", "10 trees planted!");
+            }
+            
+            if (!achievements.fiftyTrees && treesPlanted >= 50) {
+                achievements.fiftyTrees = true;
+                showAchievement("Forest Creator!", "50 trees planted!");
+            }
+            
+            // Check if all tree types have been planted
+            if (!achievements.allTreeTypes) {
+                const typesPlanted = new Set(trees.map(tree => tree.userData.type));
+                if (typesPlanted.size >= 3) {
+                    achievements.allTreeTypes = true;
+                    showAchievement("Variety Master!", "All tree types planted!");
+                }
+            }
+        }
+        
+        function showAchievement(title, text) {
+            document.getElementById('achievementTitle').textContent = title;
+            document.getElementById('achievementText').textContent = text;
+            document.getElementById('achievement').style.display = 'block';
+            
+            setTimeout(() => {
+                document.getElementById('achievement').style.display = 'none';
+            }, 3000);
+        }
+        
+        function updateTrees() {
+            trees.forEach(tree => {
+                // Gentle swaying animation
+                const time = Date.now() * 0.001;
+                const sway = Math.sin(time + tree.userData.swayOffset) * 0.02;
+                tree.rotation.z = sway;
+                
+                // Seasonal color changes (very subtle)
+                const age = (Date.now() - tree.userData.planted) / 1000;
+                if (tree.userData.type === 'cherry' && age > 5) {
+                    // Cherry blossoms fade slightly over time
+                    const foliage = tree.children[1];
+                    if (foliage && foliage.material.color.r > 0.8) {
+                        foliage.material.color.r = Math.max(0.8, foliage.material.color.r - 0.001);
+                    }
+                }
+            });
+        }
+        
+        function updateRobot() {
+            if (!robot.userData) return;
+            
+            // Animate robot eyes
+            const time = Date.now() * 0.005;
+            const eyeIntensity = Math.sin(time) * 0.2 + 0.5;
+            robot.userData.leftEye.material.emissiveIntensity = eyeIntensity;
+            robot.userData.rightEye.material.emissiveIntensity = eyeIntensity;
+            
+            // Energy core color based on energy level
+            const energyRatio = energy / 100;
+            if (robot.userData.core) {
+                robot.userData.core.material.color.setHSL(
+                    energyRatio * 0.3, // Red to green based on energy
+                    1,
+                    0.5
+                );
+                robot.userData.core.material.emissive.setHSL(
+                    energyRatio * 0.3,
+                    1,
+                    0.5
+                );
+            }
+        }
+        
+        function updateUI() {
+            document.getElementById('treesPlanted').textContent = treesPlanted;
+            document.getElementById('energy').textContent = Math.round(energy);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            handleInput();
+            updateRobot();
+            updateTrees();
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Event listeners
+        document.addEventListener('keydown', (event) => {
+            keys[event.code] = true;
+            
+            // Prevent default for game keys
+            if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space', 'KeyR'].includes(event.code)) {
+                event.preventDefault();
+            }
+        });
+        
+        document.addEventListener('keyup', (event) => {
+            keys[event.code] = false;
+        });
+        
+        window.addEventListener('resize', () => {
+            const aspect = window.innerWidth / window.innerHeight;
+            camera.left = -20 * aspect;
+            camera.right = 20 * aspect;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Start the game
+        init();
+    </script>
+</body>
+</html>

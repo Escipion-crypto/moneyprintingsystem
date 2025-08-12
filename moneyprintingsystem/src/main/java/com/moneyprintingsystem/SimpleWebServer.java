@@ -20,6 +20,9 @@ public class SimpleWebServer {
         server.createContext("/tetris", new GameHandler("tetris.html"));
         server.createContext("/flappybirds", new GameHandler("flappybirds.html"));
         server.createContext("/spaceinvaders", new GameHandler("spaceinvaders.html"));
+        server.createContext("/asteroids", new GameHandler("asteroids.html"));
+        server.createContext("/robottrees", new GameHandler("robottrees.html"));
+        server.createContext("/simcity", new GameHandler("simcity.html"));
         
         server.setExecutor(null);
         server.start();
@@ -164,6 +167,21 @@ public class SimpleWebServer {
                 <h3>👾 Space Invaders</h3>
                 <p>Earth's last hope is in your hands! Command your spaceship against waves of alien invaders in this legendary retro shooter. Fast reflexes and strategic movement are key to saving humanity!</p>
                 <a href="/spaceinvaders" class="play-button">Play Now</a>
+            </div>
+            <div class="game-card">
+                <h3>🚀 Asteroids 3D</h3>
+                <p>Navigate the cosmos in this stunning 3D remake of the classic arcade game! Pilot your ship through asteroid fields, blast space rocks into fragments, and survive increasingly challenging waves. Experience the timeless gameplay with modern three.js graphics!</p>
+                <a href="/asteroids" class="play-button">Play Now</a>
+            </div>
+            <div class="game-card">
+                <h3>🤖 Robot Trees</h3>
+                <p>Control a friendly robot gardener in this relaxing isometric adventure! Plant three different types of trees - Oak, Pine, and Cherry - across a beautiful grid-based world. Manage your energy, create stunning forests, and unlock achievements as you transform the landscape into a green paradise!</p>
+                <a href="/robottrees" class="play-button">Play Now</a>
+            </div>
+            <div class="game-card">
+                <h3>🏙️ SimCity Builder</h3>
+                <p>Build and manage your dream city in this classic city-building simulation! Place residential, commercial, and industrial buildings, manage power and water infrastructure, and keep your citizens happy. Create roads, parks, and lakes while balancing your budget to grow a thriving metropolis!</p>
+                <a href="/simcity" class="play-button">Play Now</a>
             </div>
         </div>
         
